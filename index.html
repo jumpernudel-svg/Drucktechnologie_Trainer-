@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drucktechnologie Klausur-Trainer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Roboto', sans-serif; background-color: #e3f2fd; color: #333; display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
+        h1 { color: #0277bd; margin-bottom: 10px; text-align: center; }
+        p { color: #555; margin-bottom: 30px; text-align: center; }
+        .quiz-container { background-color: white; width: 100%; max-width: 700px; padding: 30px; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); border-top: 6px solid #0277bd; }
+        .badge { display: inline-block; background-color: #b3e5fc; color: #01579b; padding: 4px 8px; border-radius: 4px; font-size: 0.8em; font-weight: bold; margin-bottom: 15px; text-transform: uppercase; }
+        .frage-text { font-size: 1.3em; font-weight: bold; margin-bottom: 25px; line-height: 1.5; }
+        .luecke { border-bottom: 2px solid #0277bd; color: #0277bd; padding: 0 5px; font-style: italic; }
+        .optionen { display: flex; flex-direction: column; gap: 10px; }
+        .option-btn { background-color: #f1f8e9; border: 2px solid #c5e1a5; border-radius: 8px; padding: 15px; text-align: left; font-size: 1em; cursor: pointer; transition: all 0.2s; }
+        .option-btn:hover:not(:disabled) { background-color: #dcedc8; border-color: #aed581; }
+        .richtig { background-color: #c8e6c9 !important; border-color: #4caf50 !important; color: #2e7d32; }
+        .falsch { background-color: #ffcdd2 !important; border-color: #e57373 !important; color: #c62828; }
+        .erklaerung { display: none; margin-top: 20px; padding: 15px; background-color: #e1f5fe; border-left: 5px solid #0288d1; border-radius: 4px; text-align: left; }
+        .quelle { display: block; margin-top: 10px; font-size: 0.85em; color: #777; font-style: italic; }
+        .steuerung { margin-top: 25px; display: flex; justify-content: space-between; align-items: center; }
+        .btn-weiter { background-color: #0277bd; color: white; border: none; padding: 12px 25px; border-radius: 6px; font-size: 1em; cursor: pointer; display: none; }
+        .btn-weiter:hover { background-color: #01579b; }
+    </style>
+</head>
+<body>
+
+    <h1>Drucktechnologie Trainer</h1>
+    <p>30 Fragen (Komplett & Sicher)</p>
+
+    <div class="quiz-container">
+        <span id="typ-badge" class="badge">Frage</span>
+        <div id="frage-text" class="frage-text">Lade Frage...</div>
+        <div id="optionen-container" class="optionen"></div>
+        <div id="erklaerung-box" class="erklaerung">
+            <strong>Erklärung:</strong> <span id="erklaerung-text"></span>
+            <span id="quellen-text" class="quelle"></span>
+        </div>
+        <div class="steuerung">
+            <span id="fortschritt">Frage 1 von 30</span>
+            <button id="weiter-btn" class="btn-weiter" onclick="naechsteFrage()">Nächste Frage →</button>
+        </div>
+    </div>
+
+    <script>
+        // Datenbank der Fragen - jetzt mit normalen Anführungszeichen
+        var fragen = [
+            // --- 1. VERBRAUCHSMATERIALIEN ---
+            {
+                typ: "Lückentext",
+                frage: "Pigmente sind im Bindemittel <span class='luecke'>_____</span> Festkörperteilchen.",
+                optionen: ["gelöste", "unlösliche", "flüssige", "gasförmige"],
+                richtig: 1,
+                erklaerung: "Im Gegensatz zu Farbstoffen (Dyes), die sich chemisch lösen (Lösung), schwimmen Pigmente als kleine Festkörper im Bindemittel (Dispersion).",
+                quelle: "Folie 9 (Verbrauchsmaterialien)"
+            },
+            {
+                typ: "Standard",
+                frage: "Welcher Bestandteil in UV-Farben ist für den Start der Härtung verantwortlich?",
+                optionen: ["Das Pigment", "Das Wasser", "Die Photoinitiatoren", "Der Alkohol"],
+                richtig: 2,
+                erklaerung: "Treffen UV-Strahlen auf die Photoinitiatoren, zerfallen diese in Radikale und lösen eine schlagartige Kettenreaktion (Polymerisation) aus.",
+                quelle: "Folie 9 (Verbrauchsmaterialien)"
+            },
+            {
+                typ: "Lückentext",
+                frage: "Papierfasern richten sich bei der Produktion in Produktionsrichtung aus. Dies nennt man <span class='luecke'>_____</span>.",
+                optionen: ["Laufrichtung", "Dehnrichtung", "Siebrichtung", "Querrichtung"],
+                richtig: 0,
+                erklaerung: "Die Laufrichtung ist entscheidend für die Weiterverarbeitung (Falzen, Binden). Papier ist in Laufrichtung steifer.",
+                quelle: "Folie 9 (Verbrauchsmaterialien)"
+            },
+            {
+                typ: "Wahr/Falsch",
+                frage: "Papier dehnt sich bei Feuchtigkeitsaufnahme stärker in Laufrichtung aus als quer dazu.",
+                optionen: ["Wahr", "Falsch"],
+                richtig: 1,
+                erklaerung: "Falsch! Papierfasern werden bei Nässe dicker, aber kaum länger. Daher dehnt sich das Papier QUER zur Laufrichtung stärker aus (bis zu 10x mehr).",
+                quelle: "Folie 9 (Verbrauchsmaterialien)"
+            },
+            {
+                typ: "Standard",
+                frage: "Welchen Vorteil hat gestrichenes Papier (Coated) gegenüber Naturpapier?",
+                optionen: ["Es ist billiger.", "Es hat eine höhere Opazität.", "Die Oberfläche ist glatter, die Farbe 'steht' besser (brillanter).", "Es ist rauer und saugfähiger."],
+                richtig: 2,
+                erklaerung: "Der Strich (Coating) verschließt die Poren. Die Farbe sinkt nicht weg, was zu schärferen Punkten und kräftigeren Farben führt.",
+                quelle: "Folie 9 (Verbrauchsmaterialien)"
+            },
+
+            // --- 2. TIEFDRUCK ---
+            {
+                typ: "Lückentext",
+                frage: "Der Tiefdruck hat als einziger ein <span class='luecke'>_____</span> Druckelement.",
+                optionen: ["erhabenes", "flaches", "vertieftes", "durchlässiges"],
+                richtig: 2,
+                erklaerung: "Die druckenden Stellen (Näpfchen) liegen tiefer als die nichtdruckenden Stege. Die Farbe wird herausgeschöpft.",
+                quelle: "Folie 4 (Tiefdruck)"
+            },
+            {
+                typ: "Standard",
+                frage: "Woran erkennt man Tiefdruck unter der Lupe am sichersten?",
+                optionen: ["Am Quetschrand an Buchstaben.", "Am Sägezahneffekt an Buchstabenrändern.", "An der dicken Farbschicht.", "Am fehlenden Raster."],
+                richtig: 1,
+                erklaerung: "Da auch Schrift und Linien gerastert (in Näpfchen zerlegt) werden müssen, haben die Ränder eine zackige Struktur (Sägezahn).",
+                quelle: "Folie 4 (Tiefdruck)"
+            },
+            {
+                typ: "Lückentext",
+                frage: "Kleine weiße Fehlstellen im Tiefdruck, wo Farbe nicht übertragen wurde, nennt man <span class='luecke'>_____</span>.",
+                optionen: ["Blitzer", "Missing Dots", "Moiré", "Tonwertzuwachs"],
+                richtig: 1,
+                erklaerung: "Missing Dots entstehen oft auf rauem Papier, wenn das Näpfchen den Kontakt zum Papier verliert.",
+                quelle: "Folie 4 (Tiefdruck)"
+            },
+            {
+                typ: "Standard",
+                frage: "Was ist ESA (Elektrostatische Druckhilfe) im Tiefdruck?",
+                optionen: ["Eine Software zur Farbkorrektur.", "Ein Verfahren, um Farbe aus den Näpfchen aufs Papier zu ziehen.", "Eine Methode zur Trocknung.", "Ein Sicherheitssystem."],
+                richtig: 1,
+                erklaerung: "Ein elektrisches Feld zieht die Farbe physikalisch aus den Vertiefungen, um Missing Dots zu verhindern (Napfentleerungshilfe).",
+                quelle: "Folie 4 (Tiefdruck)"
+            },
+            {
+                typ: "Wahr/Falsch",
+                frage: "Die Druckform im Tiefdruck (Zylinder) hat eine sehr hohe Standzeit und ist für Millionenauflagen geeignet.",
+                optionen: ["Wahr", "Falsch"],
+                richtig: 0,
+                erklaerung: "Wahr. Der verchromte Kupferzylinder ist extrem robust, aber teuer in der Herstellung. Daher ideal für sehr hohe Auflagen (Kataloge).",
+                quelle: "Folie 4 (Tiefdruck)"
+            },
+
+            // --- 3. FLEXODRUCK / HOCHDRUCK ---
+            {
+                typ: "Lückentext",
+                frage: "Im Flexodruck wird die Farbe über eine <span class='luecke'>_____</span> auf die Druckform übertragen.",
+                optionen: ["Glättwalze", "Rasterwalze (Anilox)", "Tauchwalze", "Bürste"],
+                richtig: 1,
+                erklaerung: "Die Rasterwalze (Anilox) ist das Herzstück des Farbwerks. Sie dosiert exakt die Farbmenge über ihr Schöpfvolumen.",
+                quelle: "Folie 2 (Hochdruck)"
+            },
+            {
+                typ: "Standard",
+                frage: "Was ist das typische Erkennungsmerkmal des Flexodrucks?",
+                optionen: ["Quetschrand (Randüberhöhung)", "Sägezahn", "Scharfer Randschnitt", "Reliefartige Struktur"],
+                richtig: 0,
+                erklaerung: "Da die flexible Druckform auf das Papier gepresst wird, quetscht die flüssige Farbe an den Rändern der Buchstaben heraus.",
+                quelle: "Folie 2 (Hochdruck)"
+            },
+            {
+                typ: "Standard",
+                frage: "Für welche Produkte wird Flexodruck hauptsächlich eingesetzt?",
+                optionen: ["Zeitungen und Bücher", "Verpackungen (Folien, Tüten, Wellpappe)", "Visitenkarten", "Kunstdrucke"],
+                richtig: 1,
+                erklaerung: "Flexodruck kann fast alles bedrucken, auch nicht-saugfähige Folien und raue Wellpappe. Er ist der Verpackungsdruck-Standard.",
+                quelle: "Folie 2 (Hochdruck)"
+            },
+            {
+                typ: "Wahr/Falsch",
+                frage: "Beim Flexodruck sind die druckenden Stellen tiefer als die nichtdruckenden Stellen.",
+                optionen: ["Wahr", "Falsch"],
+                richtig: 1,
+                erklaerung: "Falsch. Flexodruck ist ein Hochdruckverfahren. Die druckenden Stellen sind erhaben (wie bei einem Stempel).",
+                quelle: "Folie 2 (Hochdruck)"
+            },
+            {
+                typ: "Standard",
+                frage: "Was ist eine 'Kammerrakel' im Flexodruck?",
+                optionen: ["Ein geschlossenes System zur Farbzufuhr an die Rasterwalze.", "Ein Messer zum Schneiden der Folie.", "Eine Hilfe zum Trocknen.", "Ein Werkzeug zur Plattenmontage."],
+                richtig: 0,
+                erklaerung: "Die Kammerrakel umschließt die Rasterwalze, füllt die Näpfchen und rakelt überschüssige Farbe sauber ab.",
+                quelle: "Folie 2 (Hochdruck)"
+            },
+
+            // --- 4. SIEBDRUCK / DURCHDRUCK ---
+            {
+                typ: "Lückentext",
+                frage: "Beim Siebdruck wird die Farbe mit einer <span class='luecke'>_____</span> durch das Gewebe gedrückt.",
+                optionen: ["Walze", "Düse", "Rakel", "Platte"],
+                richtig: 2,
+                erklaerung: "Die Gummirakel streicht über das Sieb und presst die Farbe durch die offenen Maschen auf das Substrat.",
+                quelle: "Folie 3 (Durchdruck)"
+            },
+            {
+                typ: "Wahr/Falsch",
+                frage: "Der Sägezahneffekt im Siebdruck ist unvermeidbar und ein Qualitätsmerkmal.",
+                optionen: ["Wahr", "Falsch"],
+                richtig: 1,
+                erklaerung: "Falsch! Im Siebdruck ist der Sägezahn ein Fehler. Er kann durch richtige Gewebewahl und Kopierschicht vermieden werden.",
+                quelle: "Folie 3 (Durchdruck)"
+            },
+            {
+                typ: "Standard",
+                frage: "Was ist die größte Stärke des Siebdrucks?",
+                optionen: ["Hohe Geschwindigkeit.", "Extrem feine Auflösung.", "Hohe Farbschichtdicken und Bedruckbarkeit von 3D-Objekten.", "Günstige Druckform."],
+                richtig: 2,
+                erklaerung: "Siebdruck kann sehr dicke Schichten (fühlbar, deckend) drucken und auf geformte Objekte (Flaschen, T-Shirts) angewendet werden.",
+                quelle: "Folie 3 (Durchdruck)"
+            },
+            {
+                typ: "Lückentext",
+                frage: "Siebdruck gehört zur Gruppe der <span class='luecke'>_____</span>.",
+                optionen: ["Hochdruckverfahren", "Tiefdruckverfahren", "Durchdruckverfahren", "Flachdruckverfahren"],
+                richtig: 2,
+                erklaerung: "Die Farbe wird DURCH die Druckform (das Sieb) hindurchgedrückt.",
+                quelle: "Folie 3 (Durchdruck)"
+            },
+
+            // --- 5. 3D-DRUCK ---
+            {
+                typ: "Standard",
+                frage: "Welches Dateiformat ist der Standard für den 3D-Druck (Schnittstelle)?",
+                optionen: ["PDF", "STL (Standard Triangle Language)", "JPEG", "TIFF"],
+                richtig: 1,
+                erklaerung: "STL beschreibt die Oberfläche eines Objekts durch viele kleine Dreiecke (Triangulierung).",
+                quelle: "Folie 8 (3D-Druck)"
+            },
+            {
+                typ: "Lückentext",
+                frage: "Das Verfahren, bei dem ein Kunststoffdraht geschmolzen und Schicht für Schicht aufgetragen wird, heißt <span class='luecke'>_____</span>.",
+                optionen: ["SLA (Stereolithografie)", "SLS (Lasersintern)", "FDM (Fused Deposition Modeling)", "Inkjet"],
+                richtig: 2,
+                erklaerung: "FDM (oder FFF) ist das klassische 'Wurst-Lege-Verfahren' mit Filament, das viele Heim-Drucker nutzen.",
+                quelle: "Folie 8 (3D-Druck)"
+            },
+            {
+                typ: "Standard",
+                frage: "Was ist ein Voxel?",
+                optionen: ["Ein Vektor-Element.", "Ein Volumen-Pixel (3D-Punkt im Raumgitter).", "Ein 3D-Scanner.", "Ein Dateiformat."],
+                richtig: 1,
+                erklaerung: "Analog zum Pixel (2D) ist das Voxel die kleinste Informationseinheit in einem dreidimensionalen Raster.",
+                quelle: "Folie 8 (3D-Druck)"
+            },
+            {
+                typ: "Standard",
+                frage: "Was versteht man unter 'Structure from Motion' (SfM)?",
+                optionen: ["Einen 3D-Scanner.", "Eine Software, die aus vielen 2D-Fotos ein 3D-Modell berechnet.", "Einen beweglichen Druckkopf.", "Ein Videoformat."],
+                richtig: 1,
+                erklaerung: "SfM analysiert die Bewegung der Kamera um ein Objekt (oder des Objekts) und rekonstruiert daraus die 3D-Form.",
+                quelle: "Folie 8 (3D-Druck)"
+            },
+
+            // --- 6. FARBSYSTEME ---
+            {
+                typ: "Lückentext",
+                frage: "Der Monitor nutzt das <span class='luecke'>_____</span> Farbsystem (Lichtfarben).",
+                optionen: ["subtraktive (CMYK)", "additive (RGB)", "relative", "absolute"],
+                richtig: 1,
+                erklaerung: "Additiv: Licht wird addiert. Rot + Grün + Blau ergibt Weiß. (Druck ist subtraktiv: CMY ergibt Schwarz).",
+                quelle: "Folie 6 (Farbsysteme I)"
+            },
+            {
+                typ: "Standard",
+                frage: "Was ist 'Trapping' (Überfüllung/Unterfüllung)?",
+                optionen: ["Das Fangen von Fehlern.", "Eine Methode, um Blitzer (weiße Lücken) bei Passerdifferenzen zu vermeiden.", "Das Mischen von Sonderfarben.", "Eine Art der Rasterung."],
+                richtig: 1,
+                erklaerung: "Wenn zwei Farbflächen aneinanderstoßen und die Maschine leicht wackelt, entsteht ein weißer Spalt. Trapping überlappt die Farben leicht, um das zu kaschieren.",
+                quelle: "Folie 6 (Farbsysteme I)"
+            },
+            {
+                typ: "Standard",
+                frage: "Was sagt der Wert Delta E (ΔE) aus?",
+                optionen: ["Die Temperatur der Farbe.", "Den Abstand zweier Farben im Farbraum (Farbunterschied).", "Die Dicke der Farbschicht.", "Den Glanzgrad."],
+                richtig: 1,
+                erklaerung: "Delta E ist das Maß für den wahrgenommenen Unterschied. ΔE = 0 heißt, die Farben sind für das Auge identisch.",
+                quelle: "Folie 7 (Farbsysteme II)"
+            },
+            {
+                typ: "Wahr/Falsch",
+                frage: "CMYK ist ein additives Farbsystem.",
+                optionen: ["Wahr", "Falsch"],
+                richtig: 1,
+                erklaerung: "Falsch. CMYK ist subtraktiv. Die Farben wirken wie Filter und ziehen (subtrahieren) Anteile vom weißen Licht ab.",
+                quelle: "Folie 6 (Farbsysteme I)"
+            },
+
+            // --- 7. ALLGEMEINES ---
+            {
+                typ: "Standard",
+                frage: "Welche Aussage zur Prüfung ist laut Eröffnungsveranstaltung korrekt?",
+                optionen: ["Es ist eine mündliche Prüfung.", "Es ist ein Multiple-Choice-Test (mind. 50% zum Bestehen).", "Man muss eine Hausarbeit schreiben.", "Die Teilnahme ist freiwillig."],
+                richtig: 1,
+                erklaerung: "Folie 6: 'Klausur ausschließlich im Multiple-Choice-Verfahren. Zum Bestehen ... mindestens 50%.'",
+                quelle: "Folie 1 (Eröffnungsveranstaltung)"
+            },
+            {
+                typ: "Wahr/Falsch",
+                frage: "Das EVA-Prinzip (Eingabe-Verarbeitung-Ausgabe) spielt in der Drucktechnologie keine Rolle.",
+                optionen: ["Wahr", "Falsch"],
+                richtig: 1,
+                erklaerung: "Falsch. Auch moderne Druckproduktion ist ein digitaler Workflow, der Daten (Eingabe) verarbeitet (RIP) und ausgibt (Druck).",
+                quelle: "Allgemeines Wissen / Folie 1"
+            },
+            {
+                typ: "Lückentext",
+                frage: "Die Zerlegung von Bildern in kleine Punkte, um Halbtöne darzustellen, nennt man <span class='luecke'>_____</span>.",
+                optionen: ["Belichtung", "Rasterung", "Pixelung", "Separierung"],
+                richtig: 1,
+                erklaerung: "Druckmaschinen können meist nur 'Farbe' oder 'keine Farbe'. Um Grau zu simulieren, werden feine Rasterpunkte genutzt.",
+                quelle: "Allgemeines Wissen (Kontext Tiefdruck)"
+            }
+        ];
+
+        var aktuelleFrageIndex = 0;
+
+        function zeigeFrage() {
+            var daten = fragen[aktuelleFrageIndex];
+            
+            // Badge aktualisieren
+            var badge = document.getElementById("typ-badge");
+            badge.innerText = daten.typ;
+            
+            // Farben für Badge je nach Typ
+            if(daten.typ === "Lückentext") badge.style.backgroundColor = "#fff9c4"; 
+            else if(daten.typ === "Wahr/Falsch") badge.style.backgroundColor = "#ffccbc";
+            else badge.style.backgroundColor = "#b3e5fc";
+
+            document.getElementById("frage-text").innerHTML = daten.frage;
+            document.getElementById("fortschritt").innerText = "Frage " + (aktuelleFrageIndex + 1) + " von " + fragen.length;
+            
+            document.getElementById("erklaerung-box").style.display = "none";
+            document.getElementById("weiter-btn").style.display = "none";
+
+            var container = document.getElementById("optionen-container");
+            container.innerHTML = "";
+
+            daten.optionen.forEach(function(opt, index) {
+                var btn = document.createElement("button");
+                btn.className = "option-btn";
+                btn.innerText = opt;
+                btn.onclick = function() { pruefeAntwort(index, btn); };
+                container.appendChild(btn);
+            });
+        }
+
+        function pruefeAntwort(gewaehlterIndex, button) {
+            var daten = fragen[aktuelleFrageIndex];
+            var alleButtons = document.querySelectorAll(".option-btn");
+
+            alleButtons.forEach(function(btn) { btn.disabled = true; });
+
+            if (gewaehlterIndex === daten.richtig) {
+                button.classList.add("richtig");
+            } else {
+                button.classList.add("falsch");
+                alleButtons[daten.richtig].classList.add("richtig");
+            }
+
+            document.getElementById("erklaerung-text").innerHTML = daten.erklaerung;
+            document.getElementById("quellen-text").innerText = daten.quelle;
+            document.getElementById("erklaerung-box").style.display = "block";
+            document.getElementById("weiter-btn").style.display = "block";
+        }
+
+        function naechsteFrage() {
+            if (aktuelleFrageIndex < fragen.length - 1) {
+                aktuelleFrageIndex++;
+                zeigeFrage();
+            } else {
+                alert("Super! Du bist perfekt vorbereitet.");
+                aktuelleFrageIndex = 0;
+                zeigeFrage();
+            }
+        }
+
+        zeigeFrage();
+
+    </script>
+</body>
+</html>
